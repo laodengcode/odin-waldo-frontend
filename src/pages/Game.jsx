@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  getGame,
-  startSession,
-  validateCharacter,
-} from "../api";
+import { getGame, startSession, validateCharacter } from "../api";
 import Timer from "../components/Timer";
 import TargetBox from "../components/TargetBox";
 import CharacterMarker from "../components/CharacterMarker";
+import toast from "react-hot-toast";
 
 export default function Game() {
   const { id } = useParams();
@@ -45,15 +42,20 @@ export default function Game() {
     });
 
     if (res.data.correct) {
+      const foundChar = game.characters.find(c => c.id === characterId);
+      toast.success(`🎉 You found ${foundChar?.name || "someone"}!`);
       setFound((prev) => [...prev, characterId]);
+
       if (found.length + 1 === game.characters.length) {
+        toast.success("🏆 All characters found! Great job!");
         navigate("/score", {
           state: { sessionId, gameId: id },
         });
       }
     } else {
-      alert("❌ Not quite right! Try again!");
+      toast.error("❌ Not quite right! Try again!");
     }
+
     setClickPos(null);
   };
 
@@ -66,29 +68,25 @@ export default function Game() {
           src={game.imageUrl}
           alt={game.title}
           onClick={handleImageClick}
-          className="max-w-full rounded"
+          className="max-w-full rounded cursor-crosshair"
         />
+
         {clickPos && (
           <TargetBox
             x={clickPos.x}
             y={clickPos.y}
-            characters={game.characters.filter(
-              (c) => !found.includes(c.id)
-            )}
+            characters={game.characters.filter((c) => !found.includes(c.id))}
             onSelect={handleValidate}
           />
         )}
+
         {game.characters
           .filter((c) => found.includes(c.id))
           .map((c) => (
-            <CharacterMarker
-              key={c.id}
-              x={c.x_pct}
-              y={c.y_pct}
-              name={c.name}
-            />
+            <CharacterMarker key={c.id} x={c.x_pct} y={c.y_pct} name={c.name} />
           ))}
       </div>
     </div>
   );
 }
+
